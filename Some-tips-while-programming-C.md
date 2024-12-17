@@ -273,8 +273,6 @@
       return x * x;
   }
   ```
-Here’s the **extended explanation for topics 8 through 19**, with additional details, practical examples, and use cases:
-
 ---
 
 ## **8. Unions**
@@ -589,10 +587,6 @@ printf("Float: %.2f\n", data.f); // Overwrites previous integer
 #### **Components**:
 - Use `Makefiles` and modular code to streamline development.
 - Apply debugging and optimization tools.
-
----
-
-Here's the **extended version** of the last few topics with detailed explanations, examples, and practical use cases:
 
 ---
 
