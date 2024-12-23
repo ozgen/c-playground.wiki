@@ -11,7 +11,7 @@
 - Essential for managing memory, controlling encapsulation, and ensuring shared variables are properly defined in large programs.
 ### Types
 #### **`auto`**
-- **Scope**: Local to the block or function.
+- **Scope**: Local to the block or function. (automatic storage duration by DEFAULT)
 - **Lifetime**: Exists only during block execution.
 - **Use Case**: Temporary variables.
 - **Example**:
@@ -39,6 +39,8 @@
   - Global `static`: Limited to the file.
 - **Lifetime**: Exists throughout the program.
 - **Use Case**: Persistent local variables or file-private global variables.
+- allocated HEAP not on STACK
+
 - **Example**:
   ```c
   void counter() {
@@ -57,7 +59,7 @@
   int sharedVar = 10;
 
   // file2.c
-  extern int sharedVar;
+  extern int sharedVar; // can not init extern variable
   printf("Shared Variable: %d\n", sharedVar);
   ```
 
@@ -77,6 +79,11 @@
   typedef unsigned int Age;
   Age personAge = 25;
   ```
+- increase readebility and maintainability 
+- makes program portable
+- handled by the compiler
+- it is not defined NEW type, it defines new TYPE NAME.
+
 #### **Variable-Length Arrays (VLAs)**
 - Size determined at runtime.
 - **Use Case**: Handle dynamic array sizes.
@@ -100,6 +107,10 @@
   struct Flex *flex = malloc(sizeof(struct Flex) + 10 * sizeof(int));
   flex->size = 10;
   ```
+  - can NOT be member of another struct.
+  - can not set fixed size in the compilation time.
+  - not compatible with C89
+
 #### **Complex Numbers**
 - Introduced in C99 for mathematical operations.
 - **Use Case**: Engineering and physics applications.
@@ -124,57 +135,135 @@
   const int max = 100;
   max = 200; // Error
   ```
+  - #define can not be replaced by consts
+  - putting const variable into headers for best approach.
+
+
 #### **`volatile`**
-- Prevents compiler optimization for variables that may change unexpectedly.
-- **Use Case**: Hardware interaction or concurrent programming.
-- **Example**:
-  ```c
-  volatile int status;
-  while (status == 0) {
-      // Ensure status is rechecked
-  }
-  ```
+##### Overview
+- Prevents compiler optimizations for variables that may change unexpectedly, ensuring their value is always re-read from memory.
+
+##### Use Cases
+1. **Hardware Interaction**:
+   - Variables linked to hardware registers (e.g., status flags) may be updated by external devices.
+   - **Example**:
+     ```c
+     volatile int hardware_flag;
+     while (hardware_flag == 0) {
+         // Wait for hardware to update the flag
+     }
+     ```
+2. **Concurrent Programming**:
+   - Shared variables updated by other threads or interrupt handlers.
+   - **Example**:
+     ```c
+     volatile int stop = 0;
+     void signal_handler(int signum) { stop = 1; }
+     while (!stop) { /* Continue work */ }
+     ```
+3. **Real-Time Systems**:
+   - Used in polling hardware sensors or communication buffers in embedded systems.
+
+---
+
 #### **`restrict`**
-- Optimizes pointer access by indicating no aliasing.
-- **Use Case**: Optimized pointer operations.
-- **Example**:
-  ```c
-  void process(int *restrict p, int *restrict q) {
-      *p = *q + 1;
-  }
-  ```
+##### Overview
+- Indicates that pointers do not alias (overlap), allowing the compiler to optimize memory access.
+
+##### Use Cases
+1. **Pointer Optimization**:
+   - Improves performance in functions with multiple pointers by ensuring distinct memory regions.
+   - **Example**:
+     ```c
+     void add_vectors(int *restrict a, int *restrict b, int *restrict result, int n) {
+         for (int i = 0; i < n; i++) result[i] = a[i] + b[i];
+     }
+     ```
+2. **Large Array Operations**:
+   - Used in memory-intensive tasks like copying or transforming arrays.
+   - **Example**:
+     ```c
+     void mem_copy(char *restrict dest, const char *restrict src, size_t n) {
+         for (size_t i = 0; i < n; i++) dest[i] = src[i];
+     }
+     ```
+3. **Numerical Computing**:
+   - Optimizes loops and computations in tasks like matrix multiplication.
+   - **Example**:
+     ```c
+     void matrix_multiply(int *restrict A, int *restrict B, int *restrict C, int rows, int cols, int inner) {
+         for (int i = 0; i < rows; i++)
+             for (int j = 0; j < cols; j++)
+                 for (int k = 0; k < inner; k++)
+                     C[i * cols + j] += A[i * inner + k] * B[k * cols + j];
+     }
+     ```
 
 ---
 
 ## **4. Bit Manipulation**
+
 ### Overview
-- Operators and tools for manipulating individual bits.
-### Use Case
-- Hardware programming and performance-critical applications.
-### Components
-#### **Binary Operations**
-- **Operators**: `&` (AND), `|` (OR), `^` (XOR), `<<` (Left shift), `>>` (Right shift).
+- Involves directly operating on individual bits for efficiency.
+- Commonly used in hardware programming, embedded systems, and performance-critical applications.
+
+---
+
+### Key Components
+
+#### **1. Binary Operations**
+- Operators:  
+  - `&` (AND), `|` (OR), `^` (XOR), `~` (NOT), `<<` (Left Shift), `>>` (Right Shift).
 - **Example**:
   ```c
-  int flags = 0b1010;
-  flags |= 0b0100; // Set specific bit
+  int x = 0b1010, y = 0b1100;
+  int and_result = x & y; // 1000
+  int left_shift = x << 1; // 10100 (x multiplied by 2)
   ```
-#### **Bitfields**
-- Compact storage for small data fields.
+
+---
+
+#### **2. Bitfields**
+- Compactly store small data fields in a `struct`.
 - **Example**:
   ```c
   struct Flags {
-      unsigned int a: 1; // 1 bit
-      unsigned int b: 3; // 3 bits
+      unsigned int mode: 2;  // 2 bits
+      unsigned int status: 3; // 3 bits
   };
   ```
-#### **Bitmasks**
-- Isolate specific bits.
+
+---
+
+#### **3. Bit Masks**
+- Perform operations on specific bits:
+  1. **Set**: `flags |= mask;`
+  2. **Clear**: `flags &= ~mask;`
+  3. **Toggle**: `flags ^= mask;`
+  4. **Check**: `if (flags & mask) { /* bit is set */ }`
 - **Example**:
   ```c
-  int mask = 0x04;
-  int result = flags & mask;
+  int flags = 0b0101;
+  int mask = 0b0010;
+  flags |= mask; // Set the 2nd bit
   ```
+
+---
+
+#### **4. Packed Data**
+- Combine multiple values into a single variable for memory efficiency.
+- **Example**:
+  ```c
+  unsigned int packed = (x << 16) | (y << 8) | z; // Pack
+  unsigned int x = (packed >> 16) & 0xFF;         // Unpack x
+  ```
+
+---
+
+### Use Cases
+- **Hardware Interfacing**: Manipulate hardware registers.
+- **Data Compression**: Pack multiple small values into a single variable.
+- **Performance Optimization**: Perform efficient checks and modifications at the bit level.
 
 ---
 
@@ -604,6 +693,8 @@ printf("Float: %.2f\n", data.f); // Overwrites previous integer
   - Managed automatically by the compiler.
   - Fast access due to sequential allocation.
   - Limited size (determined by the operating system).
+  - LIFO data structure optimized by CPU
+
 - **Example**:
   ```c
   void example() {
